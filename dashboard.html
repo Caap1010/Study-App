@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Subject Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-shapes" aria-hidden="true">
+    <span></span><span></span><span></span>
+  </div>
+
+  <header class="hero">
+    <h1>Personal Study App</h1>
+    <p>Read notes, train with quizzes, track progress, and plan smarter study sessions.</p>
+  </header>
+
+  <main id="subjectDashboard" class="layout">
+    <aside class="sidebar">
+      <button id="backToHomeBtn" class="ghost" type="button">Back to Home Dashboard</button>
+      <p id="selectedSubjectLabel" class="small"></p>
+      <h2>Subjects</h2>
+      <label for="subjectDropdown" class="small">Choose Subject</label>
+      <select id="subjectDropdown"></select>
+      <label for="sectionDropdown" class="small">Open Section</label>
+      <select id="sectionDropdown">
+        <option value="notes">Notes</option>
+        <option value="quiz">Practice</option>
+        <option value="checker">Answer Checker</option>
+        <option value="progress">Progress</option>
+        <option value="planner">Planner</option>
+        <option value="goals">Goals</option>
+        <option value="revision">Revision</option>
+        <option value="resources">Resources</option>
+      </select>
+      <button id="logStudyBtn" class="ghost">Log Study Time</button>
+      <p class="small" id="studyTimeText">Today: 0 min</p>
+    </aside>
+
+    <section class="content">
+      <nav class="tabs" aria-label="Main navigation">
+        <button class="tab active" data-tab="notes">Notes</button>
+        <button class="tab" data-tab="quiz">Practice</button>
+        <button class="tab" data-tab="checker">Answer Checker</button>
+        <button class="tab" data-tab="progress">Progress</button>
+        <button class="tab" data-tab="planner">Planner</button>
+        <button class="tab" data-tab="goals">Goals</button>
+        <button class="tab" data-tab="revision">Revision</button>
+        <button class="tab" data-tab="resources">Resources</button>
+      </nav>
+
+      <section id="notes" class="panel active">
+        <div class="panel-head">
+          <h2>Notes System</h2>
+          <input type="search" id="noteSearch" placeholder="Search notes or topics...">
+        </div>
+        <div class="inline-form">
+          <button id="noteViewFullBtn" class="tab active" type="button">Full Notes</button>
+          <button id="noteViewSummaryBtn" class="tab" type="button">Summary View</button>
+          <p id="noteViewHint" class="small">Reading mode: Full Notes</p>
+        </div>
+        <p id="notesSubjectTitle" class="muted"></p>
+        <p id="coverageText" class="muted"></p>
+        <p class="small">Notes are now in study mode (read-only).</p>
+        <div id="notesWebLinks" class="stack"></div>
+        <nav id="noteTopicTabs" class="tabs" aria-label="Note topic navigation"></nav>
+        <div id="notesContainer" class="stack"></div>
+        <div id="englishTaskWrap" class="stack hidden">
+          <div class="inline-form">
+            <button id="generateEnglishTasksBtn" class="ghost" type="button">Generate English HL Task Cards</button>
+          </div>
+          <div id="englishTaskCards" class="stack"></div>
+        </div>
+        <div class="inline-form hidden">
+          <input type="text" id="newTopicName" placeholder="New topic name">
+          <button id="addTopicBtn">Add Topic</button>
+        </div>
+        <div class="inline-form hidden">
+          <button id="exportNotesBtn" class="ghost">Export Notes JSON</button>
+          <button id="importNotesBtn" class="ghost">Import Notes JSON</button>
+          <button id="resetNotesBtn" class="ghost">Restore Full Note Pack</button>
+          <input type="file" id="importNotesFile" class="hidden" accept="application/json,.json">
+        </div>
+      </section>
+
+      <section id="quiz" class="panel">
+        <div class="panel-head">
+          <h2>Practice / Quiz</h2>
+        </div>
+        <div class="grid two">
+          <label>Mode
+            <select id="quizMode">
+              <option value="topic">Topic Quiz</option>
+              <option value="exam">Full Exam Mode</option>
+              <option value="past">Past Paper Mode</option>
+            </select>
+          </label>
+          <label>Subject
+            <select id="quizSubject"></select>
+          </label>
+          <label id="topicWrap">Topic
+            <select id="quizTopic"></select>
+          </label>
+          <label id="yearWrap" class="hidden">Year
+            <select id="quizYear"></select>
+          </label>
+        </div>
+        <div class="inline-form">
+          <button id="startQuizBtn">Start Quiz</button>
+          <button id="retryQuizBtn" class="ghost hidden">Retry</button>
+          <button id="exportExamPackBtn" class="ghost">Export Exam Pack PDF</button>
+          <button id="exportYearZipBtn" class="ghost">Export Year Exam Packs ZIP</button>
+          <p id="quizTimer" class="muted"></p>
+        </div>
+        <p id="paperMeta" class="small"></p>
+        <p id="examPackStatus" class="small"></p>
+        <p id="pacingStatus" class="small"></p>
+        <div id="quizContainer" class="stack"></div>
+        <div id="quizResult" class="result hidden"></div>
+      </section>
+
+      <section id="checker" class="panel">
+        <div class="panel-head">
+          <h2>Answer Checker</h2>
+        </div>
+        <label>Question Prompt
+          <textarea id="checkerPrompt" rows="3" placeholder="Paste the question here..."></textarea>
+        </label>
+        <label>Your Answer
+          <textarea id="checkerAnswer" rows="4" placeholder="Type your answer here..."></textarea>
+        </label>
+        <label>Model Answer
+          <textarea id="checkerModel" rows="4" placeholder="Paste the model answer or memo..."></textarea>
+        </label>
+        <label>Rubric
+          <select id="rubricType">
+            <option value="none">General Checker</option>
+            <option value="englishEssay">English Essay Rubric</option>
+            <option value="zuluLiterature">isiZulu Literature Rubric</option>
+            <option value="itCodeQuality">IT Program Trace + Code Quality Rubric</option>
+          </select>
+        </label>
+        <button id="checkAnswerBtn">Check</button>
+        <div id="checkerOutput" class="stack"></div>
+      </section>
+
+      <section id="progress" class="panel">
+        <div class="panel-head">
+          <h2>Progress Tracker</h2>
+        </div>
+        <div class="stats">
+          <article><h3>Best Subject</h3><p id="bestSubject">-</p></article>
+          <article><h3>Weak Subject</h3><p id="weakSubject">-</p></article>
+          <article><h3>Quizzes Taken</h3><p id="quizCount">0</p></article>
+        </div>
+        <h3>Progress Graph</h3>
+        <div id="progressGraph" class="graph"></div>
+        <h3>Confidence Trend Graph (0-5)</h3>
+        <div id="confidenceGraph" class="graph"></div>
+        <h3>Progress Forecast</h3>
+        <div id="forecastList" class="stack"></div>
+        <h3>Weak Topics</h3>
+        <ul id="weakTopics"></ul>
+        <h3>Smart Next Actions</h3>
+        <ul id="nextActions"></ul>
+        <h3>Error Logbook</h3>
+        <p class="small">Track each mistake: type, root cause, corrected method, and retest date.</p>
+        <div id="errorLogList" class="stack"></div>
+        <h3>Weekly Mastery Audit</h3>
+        <div class="inline-form">
+          <button id="generateAuditBtn" class="ghost">Generate 7-Day Audit Report</button>
+          <button id="exportAuditPdfBtn" class="ghost">Export Weekly Audit PDF</button>
+        </div>
+        <p class="small" id="pdfStatus"></p>
+        <p class="small" id="auditSummary"></p>
+        <h4>Done Topics</h4>
+        <ul id="auditDone"></ul>
+        <h4>At-Risk Topics</h4>
+        <ul id="auditRisk"></ul>
+        <h4>Exact Next 7-Day Plan</h4>
+        <ul id="auditPlan"></ul>
+      </section>
+
+      <section id="planner" class="panel">
+        <div class="panel-head">
+          <h2>Study Planner</h2>
+        </div>
+        <div class="grid two">
+          <label>Exam Date
+            <input type="date" id="examDate">
+          </label>
+          <label>Hours Per Day
+            <input type="number" id="hoursPerDay" min="1" max="12" value="2">
+          </label>
+        </div>
+        <button id="buildPlanBtn">Generate Daily Rotation</button>
+        <p id="countdownText" class="muted"></p>
+        <ul id="planList"></ul>
+        <h3>Exam Blueprint Weighting</h3>
+        <p class="small">Priority uses topic mark weight and frequency trend.</p>
+        <ul id="blueprintList"></ul>
+        <h3>Adaptive Study Session (Today)</h3>
+        <button id="generateSessionBtn" class="ghost">Generate Today Session Tasks</button>
+        <ul id="sessionTaskList"></ul>
+
+        <h3>Daily Targets (All Subjects)</h3>
+        <p class="small">Set your daily study + question targets per subject and complete all tasks before day end.</p>
+        <div class="inline-form">
+          <button id="saveDailyTargetsBtn" class="ghost">Save Daily Targets</button>
+          <button id="enableNotifyBtn" class="ghost">Enable 2-Hour Reminders</button>
+        </div>
+        <p id="dailyStatus" class="small"></p>
+        <div id="dailyTargetsGrid" class="stack"></div>
+        <h4>Accountability Repercussions</h4>
+        <p class="small">If a daily target is incomplete at day end, a physical training task is assigned.</p>
+        <ul id="accountabilityList"></ul>
+      </section>
+
+      <section id="goals" class="panel">
+        <div class="panel-head">
+          <h2>Goals System</h2>
+        </div>
+        <p class="muted">Set your target per subject and compare with current average score.</p>
+        <div id="goalsGrid" class="grid two"></div>
+        <button id="saveGoalsBtn">Save Goals</button>
+        <ul id="goalFeedback"></ul>
+      </section>
+
+      <section id="revision" class="panel">
+        <div class="panel-head">
+          <h2>Revision System</h2>
+        </div>
+        <div class="inline-form">
+          <button id="nextFlashcardBtn">Next Flashcard</button>
+          <button id="quickQuizBtn">Quick Quiz</button>
+        </div>
+        <div id="flashcard" class="card"></div>
+        <h3>Mistake Drill Mode</h3>
+        <p class="small">Pull unresolved errors and weak questions into a focused re-test queue.</p>
+        <div class="inline-form">
+          <button id="buildDrillBtn" class="ghost">Build Mistake Drill</button>
+          <button id="clearDrillBtn" class="ghost">Clear Drill Queue</button>
+        </div>
+        <p id="drillSummary" class="small"></p>
+        <div id="drillList" class="stack"></div>
+        <h3>Spaced Repetition Scheduler</h3>
+        <p class="small">Automatic due dates are generated per topic from confidence and review quality.</p>
+        <ul id="spacedDueList"></ul>
+        <label>Reminder
+          <input type="text" id="reminderInput" placeholder="e.g. Review summary writing today">
+        </label>
+        <button id="saveReminderBtn">Save Reminder</button>
+        <ul id="reminderList"></ul>
+      </section>
+
+      <section id="resources" class="panel">
+        <div class="panel-head">
+          <h2>Resource Library</h2>
+        </div>
+        <div class="grid two">
+          <label>Type
+            <select id="resType">
+              <option>Notes</option>
+              <option>Book</option>
+              <option>PDF</option>
+              <option>Video</option>
+              <option>Past Paper</option>
+            </select>
+          </label>
+          <label>Subject
+            <select id="resSubject"></select>
+          </label>
+          <label>Topic
+            <input type="text" id="resTopic" placeholder="Topic">
+          </label>
+          <label>Link / Path
+            <input type="text" id="resLink" placeholder="URL or file path">
+          </label>
+        </div>
+        <button id="addResourceBtn">Add Resource</button>
+        <ul id="resourceList"></ul>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -118,9 +118,12 @@ http://localhost:5500
 
 ## Project Files
 
-- `index.html` - app structure and all sections
+- `index.html` - home dashboard showing subject cards and focus previews
+- `dashboard.html` - full subject dashboard view
+- `subjects/*.html` - dedicated subject entry pages that redirect to `dashboard.html` with the selected subject
+- `home.js` - home page subject dropdown navigation
 - `styles.css` - visual style and responsive layout
-- `app.js` - logic, localStorage, rendering, and interactions
+- `app.js` - dashboard logic, localStorage, rendering, and interactions
 
 ## Roadmap
 

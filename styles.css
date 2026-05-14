@@ -76,6 +76,49 @@ body {
   max-width: 700px;
 }
 
+.home-dashboard {
+  padding: 0 1rem 1rem;
+}
+
+.home-card {
+  background: color-mix(in srgb, var(--card) 92%, white 8%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1rem;
+}
+
+.subject-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.subject-card {
+  display: block;
+  background: #fffefb;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+
+.subject-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-soft) 60%, transparent 40%);
+}
+
+.subject-card h3 {
+  margin: 0 0 0.5rem;
+  font-family: "Fraunces", serif;
+}
+
+.subject-card p {
+  margin: 0.35rem 0;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 260px 1fr;
@@ -109,11 +152,20 @@ body {
   gap: 0.4rem;
 }
 
+#subjectDropdown {
+  margin: 0.4rem 0 0.7rem;
+}
+
+#sectionDropdown {
+  margin: 0.4rem 0 1rem;
+}
+
 .sidebar li button {
   width: 100%;
   text-align: left;
   border: 1px solid transparent;
   background: transparent;
+  color: var(--ink);
   padding: 0.5rem;
   border-radius: 8px;
   cursor: pointer;
@@ -161,6 +213,17 @@ button:hover,
 .tab.active {
   background: var(--ink);
   border-color: var(--ink);
+}
+
+#noteTopicTabs .tab {
+  background: transparent;
+  color: var(--accent);
+}
+
+#noteTopicTabs .tab.active {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-color: var(--accent);
 }
 
 .panel {
@@ -262,7 +325,8 @@ textarea {
 #blueprintList li,
 #sessionTaskList li,
 #forecastList li,
-#drillList li {
+#drillList li,
+#notesWebLinks li {
   margin-bottom: 0.4rem;
 }
 
@@ -383,6 +447,10 @@ details summary {
 }
 
 @media (max-width: 930px) {
+  .subject-grid {
+    grid-template-columns: 1fr;
+  }
+
   .layout {
     grid-template-columns: 1fr;
   }

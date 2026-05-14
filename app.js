@@ -12,62 +12,121 @@ const NOTE_PACK = {
   "English HL": [
     {
       topic: "Paper 1",
-      content: `Comprehension and language
-- Read the full passage first, then read questions.
-- Underline command words: identify, explain, evaluate, discuss.
-- Quote only the shortest needed evidence.
+    content: `English HL Paper 1: Language in Context
 
-Summary writing
-- Follow required word count exactly.
-- Keep only core points and remove examples.
-- Use your own words where required.
+  Section A: Comprehension
+  - First read the questions, then skim the passage, then read deeply.
+  - Track command words: identify, explain, discuss, evaluate, comment.
+  - Answer in the format asked: full sentence, phrase, or quote.
+  - Always support interpretive answers with evidence from the text.
 
-Language structures
-- Revise diction, tone, register, bias, and audience.
-- Link each language technique to purpose and impact.`,
+  Section B: Summary
+  - Keep exactly within word-count range.
+  - Keep only core points (no examples, no repetition).
+  - Use your own wording unless direct quoting is required.
+  - Final check: count words and remove filler.
+
+  Section C: Language Structures and Conventions
+  - Revise tone, diction, register, bias, purpose, audience.
+  - Spot rhetorical devices: repetition, contrast, rhetorical question, emotive language.
+  - In every answer use this frame:
+    1) Device/feature
+    2) Quote or reference
+    3) Effect on reader
+
+  Exam strategy
+  - Spend time by marks.
+  - Do easy low-mark questions quickly.
+  - Return to inferential questions after first pass.
+  - Never leave blanks.`,
     },
     {
       topic: "Paper 2",
-      content: `Poetry and literature essays
-- Use PEEL: Point, Evidence, Explanation, Link.
-- Tie literary devices directly to meaning.
-- Show how theme develops from beginning to end.
+    content: `English HL Paper 2: Literature
 
-Core concepts
-- Tone, mood, imagery, symbolism, irony, characterization.
-- Compare narrator perspective and reader effect.
+  Poetry analysis
+  - Focus on speaker, tone, mood, imagery, diction, structure.
+  - Link every poetic device to meaning and theme.
+  - Compare beginning/middle/end shift in tone or message.
 
-Exam strategy
-- Plan essay in 4 to 6 bullet points before writing.
-- Use short, precise quotations and interpret them.`,
+  Novel and drama responses
+  - Characterization: motivation, conflict, growth, symbolism.
+  - Theme tracking: where and how theme is introduced, developed, resolved.
+  - Context: setting and social issues shaping meaning.
+
+  Essay writing method (PEEL+)
+  - Point: clear claim.
+  - Evidence: precise quotation/reference.
+  - Explain: unpack effect and significance.
+  - Link: connect back to question wording.
+  - Add perspective: why this matters in the whole text.
+
+  High-score checklist
+  - Answer the exact wording of the question.
+  - Balance breadth and depth across paragraphs.
+  - Integrate at least 2-3 direct text references in each body section.
+  - Use formal academic style throughout.`,
     },
     {
       topic: "Paper 3",
-      content: `Transactional and creative writing
-- Match format to text type (speech, letter, article, dialogue).
-- Keep purpose and audience clear in every paragraph.
+    content: `English HL Paper 3: Writing
 
-Marks focus
-- Content and planning.
-- Language accuracy and paragraph structure.
-- Style and tone suitability.
+  Transactional writing types
+  - Formal letter
+  - Informal letter
+  - Speech
+  - Article
+  - Review
+  - Dialogue/interview
 
-Checklist before submission
-- Correct salutation/sign-off where needed.
-- Vary sentence structure.
-- Fix spelling, tense consistency, punctuation.`,
+  Core rules
+  - Match purpose, audience, tone, and format exactly.
+  - Use correct layout conventions (heading, salutation, close where needed).
+  - Keep paragraphing logical and concise.
+
+  Creative writing quality
+  - Clear narrative voice.
+  - Strong opening and purposeful ending.
+  - Descriptive but controlled language.
+  - Consistent tense and perspective.
+
+  Editing checklist (final 5 minutes)
+  - Spelling, punctuation, grammar.
+  - Sentence variety.
+  - Paragraph coherence.
+  - Tone appropriateness.
+  - Word economy: remove weak filler.`,
     },
     {
       topic: "Essay Writing Toolkit",
-      content: `Universal writing framework
-- Introduction with clear thesis.
-- 2 to 4 body paragraphs with one argument each.
-- Conclusion that answers the prompt directly.
+    content: `English HL Essay Toolkit + Reading Plan
 
-High scoring habits
-- Explain evidence, do not just quote it.
-- Use linking words logically.
-- Keep formal register unless task says otherwise.`,
+  Universal essay structure
+  - Introduction: context + thesis.
+  - Body paragraphs: one argument per paragraph.
+  - Conclusion: direct answer + significance.
+
+  Sentence bank starters
+  - "The writer suggests that..."
+  - "This image reinforces the idea that..."
+  - "The contrast between X and Y highlights..."
+  - "This choice positions the reader to..."
+
+  Books and texts to read for stronger English HL performance
+  - Shakespeare: Macbeth, Hamlet, Othello
+  - George Orwell: Animal Farm, 1984
+  - Chinua Achebe: Things Fall Apart
+  - Harper Lee: To Kill a Mockingbird
+  - Athol Fugard: My Children! My Africa!
+  - Alan Paton: Cry, the Beloved Country
+  - Poetry anthologies prescribed by your school/curriculum
+
+  How to use books for exam prep
+  - Build chapter summary notes.
+  - Track 5 major themes per text.
+  - Keep character-evidence banks (quote + meaning).
+  - Practice one timed paragraph per day.
+  - Review teacher memo/rubric feedback and rewrite weak paragraphs.`,
     },
   ],
   "isiZulu FAL": [
@@ -850,7 +909,14 @@ const storage = {
   },
 };
 
-let activeSubject = Object.keys(SUBJECTS)[0];
+function resolveInitialSubject() {
+  const subjectParam = new URLSearchParams(window.location.search).get("subject");
+  if (subjectParam && SUBJECTS[subjectParam]) return subjectParam;
+  return Object.keys(SUBJECTS)[0];
+}
+
+let activeSubject = resolveInitialSubject();
+let activeNoteTopic = "";
 let quizQuestions = [];
 let quizTimerId = null;
 let quizStartedAt = 0;
@@ -861,6 +927,8 @@ let questionTiming = {};
 let latestAudit = null;
 let reminderIntervalId = null;
 let mistakeDrillQueue = [];
+let noteViewMode = "full";
+let englishTaskCards = [];
 
 function cloneNotePack() {
   return JSON.parse(JSON.stringify(NOTE_PACK));
@@ -879,6 +947,7 @@ function mergeNoteSets(base, existing) {
       if (!found) {
         return {
           ...item,
+          summary: item.summary || "",
           mastered: false,
           lastReviewed: "",
           confidence: 2,
@@ -891,6 +960,7 @@ function mergeNoteSets(base, existing) {
       return {
         topic: item.topic,
         content: found.content || item.content,
+        summary: found.summary || item.summary || "",
         mastered: Boolean(found.mastered),
         lastReviewed: found.lastReviewed || "",
         confidence: Number.isFinite(found.confidence) ? Number(found.confidence) : 2,
@@ -907,6 +977,7 @@ function mergeNoteSets(base, existing) {
         mergedTopics.push({
           topic: item.topic,
           content: item.content || "",
+          summary: item.summary || "",
           mastered: Boolean(item.mastered),
           lastReviewed: item.lastReviewed || "",
           confidence: Number.isFinite(item.confidence) ? Number(item.confidence) : 2,
@@ -937,14 +1008,66 @@ const state = {
   accountability: storage.get("study.accountability", []),
 };
 
+const STUDY_GUIDE_LINKS = {
+  "English HL": [
+    { label: "DBE NSC past papers and memos", url: "https://www.education.gov.za/Curriculum/NationalSeniorCertificate(NSC)Examinations/NSCPastExaminationpapers.aspx" },
+    { label: "Siyavula language skills", url: "https://www.siyavula.com/read" },
+    { label: "SparkNotes poetry guide", url: "https://www.sparknotes.com/poetry/" },
+    { label: "Purdue OWL writing guide", url: "https://owl.purdue.edu/owl/general_writing/index.html" },
+  ],
+  "isiZulu FAL": [
+    { label: "DBE NSC past papers and memos", url: "https://www.education.gov.za/Curriculum/NationalSeniorCertificate(NSC)Examinations/NSCPastExaminationpapers.aspx" },
+    { label: "SACAI language resources", url: "https://www.sacai.org.za/" },
+    { label: "South African e-textbooks portal", url: "https://www.education.gov.za/Curriculum/LearningandTeachingSupportMaterials(LTSM)/Textbooks.aspx" },
+  ],
+  Mathematics: [
+    { label: "Khan Academy Math", url: "https://www.khanacademy.org/math" },
+    { label: "Siyavula Grade 12 Mathematics", url: "https://www.siyavula.com/read/maths/grade-12" },
+    { label: "DBE NSC past papers and memos", url: "https://www.education.gov.za/Curriculum/NationalSeniorCertificate(NSC)Examinations/NSCPastExaminationpapers.aspx" },
+  ],
+  "Physical Science": [
+    { label: "Khan Academy Physics", url: "https://www.khanacademy.org/science/physics" },
+    { label: "Khan Academy Chemistry", url: "https://www.khanacademy.org/science/chemistry" },
+    { label: "Siyavula Grade 12 Physical Sciences", url: "https://www.siyavula.com/read/za/physical-sciences/grade-12" },
+    { label: "DBE NSC past papers and memos", url: "https://www.education.gov.za/Curriculum/NationalSeniorCertificate(NSC)Examinations/NSCPastExaminationpapers.aspx" },
+  ],
+  IT: [
+    { label: "W3Schools programming fundamentals", url: "https://www.w3schools.com/" },
+    { label: "freeCodeCamp learn to code", url: "https://www.freecodecamp.org/learn/" },
+    { label: "Khan Academy computing", url: "https://www.khanacademy.org/computing" },
+  ],
+  "Business Studies": [
+    { label: "Khan Academy economics and finance", url: "https://www.khanacademy.org/economics-finance-domain" },
+    { label: "MindTools strategy resources", url: "https://www.mindtools.com/" },
+    { label: "DBE NSC past papers and memos", url: "https://www.education.gov.za/Curriculum/NationalSeniorCertificate(NSC)Examinations/NSCPastExaminationpapers.aspx" },
+  ],
+  "Life Orientation": [
+    { label: "South African government youth portal", url: "https://www.gov.za/" },
+    { label: "Khan Academy personal finance", url: "https://www.khanacademy.org/college-careers-more/personal-finance" },
+    { label: "UNICEF life skills resources", url: "https://www.unicef.org/" },
+  ],
+};
+
 const el = {
-  subjectList: document.querySelector("#subjectList"),
-  tabs: document.querySelectorAll(".tab"),
+  subjectDashboard: document.querySelector("#subjectDashboard"),
+  backToHomeBtn: document.querySelector("#backToHomeBtn"),
+  selectedSubjectLabel: document.querySelector("#selectedSubjectLabel"),
+  subjectDropdown: document.querySelector("#subjectDropdown"),
+  sectionDropdown: document.querySelector("#sectionDropdown"),
+  tabs: document.querySelectorAll("button[data-tab]"),
   panels: document.querySelectorAll(".panel"),
   notesSubjectTitle: document.querySelector("#notesSubjectTitle"),
+  noteTopicTabs: document.querySelector("#noteTopicTabs"),
   notesContainer: document.querySelector("#notesContainer"),
   noteSearch: document.querySelector("#noteSearch"),
+  noteViewFullBtn: document.querySelector("#noteViewFullBtn"),
+  noteViewSummaryBtn: document.querySelector("#noteViewSummaryBtn"),
+  noteViewHint: document.querySelector("#noteViewHint"),
   coverageText: document.querySelector("#coverageText"),
+  notesWebLinks: document.querySelector("#notesWebLinks"),
+  englishTaskWrap: document.querySelector("#englishTaskWrap"),
+  generateEnglishTasksBtn: document.querySelector("#generateEnglishTasksBtn"),
+  englishTaskCards: document.querySelector("#englishTaskCards"),
   newTopicName: document.querySelector("#newTopicName"),
   addTopicBtn: document.querySelector("#addTopicBtn"),
   exportNotesBtn: document.querySelector("#exportNotesBtn"),
@@ -1065,6 +1188,178 @@ function extractAnswerPoints(text) {
     .map((part) => part.trim())
     .filter(Boolean);
   return sentences.length ? sentences : [raw];
+}
+
+function summarizeContent(content) {
+  const lines = String(content || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const headings = lines.filter((line) => !line.startsWith("-")).slice(0, 3);
+  const bullets = lines.filter((line) => line.startsWith("-")).slice(0, 8);
+  return [...headings, ...bullets].join("\n");
+}
+
+function buildEnglishTaskCards(topicName) {
+  const topic = topicName || "Paper 1";
+  return [
+    { id: `${topic}-1`, done: false, task: `Read one full section in ${topic} and annotate keywords (15 min).` },
+    { id: `${topic}-2`, done: false, task: `Write one PEEL paragraph using ${topic} evidence (12 min).` },
+    { id: `${topic}-3`, done: false, task: `Create 5 exam questions from ${topic} and answer all correctly.` },
+    { id: `${topic}-4`, done: false, task: `Self-mark with rubric and rewrite weakest response (10 min).` },
+  ];
+}
+
+function renderEnglishTasks(topicName) {
+  if (activeSubject !== "English HL") {
+    el.englishTaskWrap.classList.add("hidden");
+    return;
+  }
+
+  el.englishTaskWrap.classList.remove("hidden");
+  if (!englishTaskCards.length) englishTaskCards = buildEnglishTaskCards(topicName || activeNoteTopic);
+
+  el.englishTaskCards.innerHTML = englishTaskCards
+    .map((item) => `<label class='target-card'><input type='checkbox' data-task='${item.id}' ${item.done ? "checked" : ""}> ${item.task}</label>`)
+    .join("");
+
+  el.englishTaskCards.querySelectorAll("input[data-task]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const task = englishTaskCards.find((entry) => entry.id === input.dataset.task);
+      if (task) task.done = input.checked;
+    });
+  });
+}
+
+function looksLegacyNoteContent(text) {
+  const value = String(text || "").trim();
+  if (!value) return true;
+  if (value.length < 550) return true;
+  const legacyMarkers = [
+    "core definitions",
+    "worked examples",
+    "common mistakes",
+    "exam-style practice",
+    "your notes here",
+  ];
+  return legacyMarkers.some((marker) => value.toLowerCase().includes(marker));
+}
+
+function ensureComprehensiveSubjectNotes() {
+  const fullNotesBySubject = {
+    "English HL": {
+      "Paper 1": {
+        content: `English HL Paper 1: Language in Context\n\nComprehension mastery\n- Read the questions before the passage to identify purpose and focus.\n- Separate literal, inferential, and evaluative responses.\n- For each answer: claim, evidence, and effect.\n- Track tone shifts and writer attitude across paragraphs.\n\nSummary mastery\n- Reduce the source to central ideas only.\n- Remove examples, repetition, and decorative language.\n- Keep objective language and strict word-count control.\n- Edit for logical flow after drafting points.\n\nLanguage and visual literacy\n- Analyze diction, connotation, bias, register, and persuasion methods.\n- Explain how layout, typography, and image choices guide interpretation.\n- Use response frame: identify technique, quote/reference, explain reader impact.\n\nExam execution\n- Allocate time according to marks.\n- Bank quick marks first, then return to high-cognitive items.\n- Leave no blank responses and reserve final minutes for correction.`,
+        summary: `Paper 1 quick view\n- Comprehension: answer with evidence and effect.\n- Summary: keep central ideas and word count discipline.\n- Language: identify technique and reader impact.`,
+      },
+      "Paper 2": {
+        content: `English HL Paper 2: Literature\n\nPoetry\n- Analyze speaker, tone, imagery, diction, structure, and shifts.\n- Connect every poetic device directly to meaning and theme.\n- Compare opening and closing movement in voice and message.\n\nNovel and drama\n- Build character grids: motive, conflict, development, symbolic role.\n- Track theme progression through key scenes and turning points.\n- Integrate social and historical context only where it strengthens argument.\n\nEssay method\n- Use a thesis-led argument from the introduction.\n- Build body paragraphs with PEEL+: point, evidence, explanation, link, insight.\n- Avoid plot retelling; prioritize interpretation and evaluation.\n\nQuality control\n- Use precise references in every paragraph.\n- Match the command word in the question continuously.\n- End with a direct, defensible conclusion.`,
+        summary: `Paper 2 quick view\n- Build thesis-driven essays with evidence and interpretation.\n- Focus on theme, character, and writer technique.\n- Avoid plot summary as the main content.`,
+      },
+      "Paper 3": {
+        content: `English HL Paper 3: Writing\n\nTransactional writing\n- Identify exact purpose, audience, and tone before drafting.\n- Apply correct structure for letter, speech, article, review, interview, and dialogue.\n- Maintain appropriate register and coherent paragraph development.\n\nCreative and discursive writing\n- Start with a strong opening that establishes voice and direction.\n- Use clear progression of ideas with controlled detail.\n- Keep tense consistency and sentence variety for fluency.\n\nEditing and final polish\n- Check punctuation, spelling, and grammar systematically.\n- Remove vague filler and replace with precise language.\n- Confirm that format conventions are complete and accurate.\n\nPerformance routine\n- Plan quickly, draft with intention, then edit before submission.`,
+        summary: `Paper 3 quick view\n- Match audience, purpose, tone, and format exactly.\n- Keep structure clear and language precise.\n- Always reserve time for editing.`,
+      },
+    },
+    "isiZulu FAL": {
+      Language: {
+        content: `isiZulu FAL Language\n\nUhlelo lolimi oluyisisekelo\n- Qinisa izabizwana, izichasiso, izihlanganiso, nezakhi zofuzo.\n- Sebenzisa izivivinyo zokulungisa amaphutha emisho.\n- Qeqesha ukuguqula izakhiwo zemisho ngaphandle kokulahlekelwa umqondo.\n\nUkuqonda umbhalo\n- Funda imibuzo kuqala ukuze ubone okubalulekile embhalweni.\n- Hlanganisa impendulo enobufakazi obucashuniwe noma obuchaziwe.\n- Hlukanisa imibuzo eqondile, ehlaziyayo, neyokuhlola umbono.\n\nUkusetshenziswa kolimi\n- Qaphela ithoni, inhloso, kanye nezindlela zokuncenga umfundi.\n- Chaza umphumela wamazwi akhethiwe kumfundi.\n\nIsu lokuhlolwa\n- Hlela isikhathi ngokwamamaki futhi ungashiyi imibuzo ingenampendulo.`,
+        summary: `Language quick view\n- Qinisa uhlelo lolimi nezinguquko zemisho.\n- Phendula imibuzo yokuqonda ngobufakazi.\n- Chaza ithoni nomphumela wolimi.`,
+      },
+      Literature: {
+        content: `isiZulu FAL Literature\n\nUkuhlaziywa kwezinkondlo nezindaba\n- Bheka umqondo oyinhloko, indikimba, nesimo sombhali.\n- Chaza izifaniso, izingathekiso, ihaba, nefanekisomqondo ngokomongo.\n- Xhumanisa indlela yolimi nomuzwa odalwayo.\n\nAbalingiswa nendikimba\n- Landela ukukhula komlingiswa nezinqumo zakhe.\n- Bonisa ukuthi izenzo zabalingiswa ziqinisa kanjani indikimba.\n- Sebenzisa ubufakazi obuqondile embhalweni.\n\nIndlela yokubhala i-eseyi\n- Sebenzisa indlela ye-PEEL endimeni ngayinye.\n- Gwema ukuphinda indaba; gcizelela ukuhlaziywa nokuchaza.\n- Isiphetho masiphendule umbuzo ngokuqondile.\n\nUkuqinisa ukusebenza\n- Hlala ubuyela embuzweni ukuze impendulo ihlale ifanele.`,
+        summary: `Literature quick view\n- Hlaziya amasu olimi ngokomongo.\n- Xhumanisa umlingiswa nendikimba ngobufakazi.\n- Sebenzisa i-PEEL ezimpendulweni ezinde.`,
+      },
+    },
+    Mathematics: {
+      Algebra: {
+        content: `Mathematics Algebra\n\nAlgebra foundations\n- Simplify expressions using factorization, expansion, and rationalization.\n- Solve linear, quadratic, and simultaneous equations.\n- Work confidently with exponents, surds, and algebraic fractions.\n\nEquation strategy\n- Start by identifying form and best solving method.\n- Keep each step aligned and justified to avoid sign errors.\n- Verify final answers by substitution when possible.\n\nAdvanced patterns\n- Use completing the square for quadratic structure analysis.\n- Interpret discriminant to predict number and type of roots.\n- Translate word problems into equations before solving.\n\nAccuracy checklist\n- Brackets, negatives, and denominator restrictions must be checked every time.`,
+        summary: `Algebra quick view\n- Factorize, solve, and simplify with clear method choice.\n- Check signs, brackets, and restrictions.\n- Verify answers by substitution.`,
+      },
+      Functions: {
+        content: `Mathematics Functions\n\nCore graph analysis\n- Determine domain, range, intercepts, turning points, asymptotes, and end behavior.\n- Recognize linear, quadratic, hyperbolic, exponential, and logarithmic forms.\n\nTransformations\n- Apply shifts, reflections, and stretches accurately.\n- Predict new coordinates from transformation rules.\n\nInterpretation and problem solving\n- Translate graph features into contextual meaning in worded questions.\n- Use intersection points to solve simultaneous relations graphically and algebraically.\n\nExam execution\n- Sketch quickly with labeled critical points.\n- State restrictions and intervals clearly in final answers.`,
+        summary: `Functions quick view\n- Identify key graph features and transformations.\n- Link graphs to equations and context.\n- Label critical points and restrictions clearly.`,
+      },
+      Trigonometry: {
+        content: `Mathematics Trigonometry\n\nFoundational skills\n- Memorize special-angle values and quadrant signs.\n- Use identities: sin^2(x) + cos^2(x) = 1 and tan(x) = sin(x)/cos(x).\n- Convert between degree and contextual angle interpretation.\n\nEquation solving\n- Find reference angle first, then apply CAST for interval solutions.\n- Check all solutions within the requested interval.\n\nTrigonometric applications\n- Apply sine and cosine rules in non-right triangles.\n- Solve 2D and 3D contextual measurement problems logically.\n\nReliability checks\n- Substitute solutions back into original equations to reject invalid values.`,
+        summary: `Trigonometry quick view\n- Use identities and reference angles systematically.\n- Apply CAST and interval checks.\n- Verify each solution in the original equation.`,
+      },
+    },
+    "Physical Science": {
+      Physics: {
+        content: `Physical Science Physics\n\nMechanics\n- Apply kinematics equations with correct units and sign conventions.\n- Draw force diagrams before solving Newton's law problems.\n- Use momentum and impulse conservation in collision analysis.\n\nEnergy and power\n- Relate work, kinetic energy, potential energy, and power in multi-step problems.\n- Track system changes and justify conservation statements.\n\nElectricity and waves\n- Use V, I, R, and P relationships in circuit calculations.\n- Interpret wave behavior with frequency, wavelength, amplitude, and medium effects.\n\nProblem routine\n- List givens and unknowns, choose formula, substitute with units, and conclude with meaning.`,
+        summary: `Physics quick view\n- Start with diagrams and known values.\n- Use correct formulas with units and signs.\n- Conclude with a physical interpretation.`,
+      },
+      Chemistry: {
+        content: `Physical Science Chemistry\n\nChemical calculations\n- Balance equations before mole and mass calculations.\n- Use stoichiometric ratios to find limiting reagent and theoretical yield.\n- Convert between particles, moles, gas volume, and concentration.\n\nAcids, bases, and rates\n- Interpret pH, strong vs weak behavior, and neutralization outcomes.\n- Explain reaction rate changes with collision theory factors.\n\nOrganic and patterns\n- Identify functional groups and apply naming rules accurately.\n- Predict reaction behavior from structure and conditions.\n\nLab and data analysis\n- Read graphs/tables carefully and justify conclusions using trend plus chemical reason.`,
+        summary: `Chemistry quick view\n- Balance first, then calculate moles and products.\n- Apply pH, rates, and organic structure logic.\n- Explain data trends with scientific reasoning.`,
+      },
+    },
+    IT: {
+      Programming: {
+        content: `Information Technology Programming\n\nCore coding structures\n- Use variables, conditions, loops, arrays, strings, and functions with purpose.\n- Break larger problems into manageable modules and reusable functions.\n\nAlgorithm design\n- Plan with pseudocode or flowchart before implementation.\n- Handle normal, boundary, and invalid inputs explicitly.\n\nTracing and debugging\n- Dry-run code line by line to verify logic and state changes.\n- Use test cases to isolate bugs and confirm fixes.\n\nCode quality\n- Keep naming meaningful, formatting clean, and comments focused on non-obvious logic.\n- Prioritize readable, maintainable solutions over clever but unclear shortcuts.`,
+        summary: `Programming quick view\n- Design first, then code in clear modules.\n- Test edge cases and trace logic.\n- Keep code readable and maintainable.`,
+      },
+      Theory: {
+        content: `Information Technology Theory\n\nComputer systems\n- Understand CPU, memory, storage, and peripheral roles in performance.\n- Compare hardware choices for different user requirements.\n\nNetworks and internet\n- Distinguish LAN, WAN, topologies, protocols, and data transmission concepts.\n- Explain latency, bandwidth, and reliability trade-offs.\n\nCybersecurity and ethics\n- Apply authentication, encryption, backup, and access-control principles.\n- Evaluate threats including phishing, malware, and social engineering.\n- Discuss legal and ethical responsibilities in digital environments.\n\nData management\n- Explain database purpose, structure, querying logic, and data quality controls.`,
+        summary: `Theory quick view\n- Know systems, networks, and security fundamentals.\n- Link technology choices to real constraints.\n- Include ethics and legal responsibilities in answers.`,
+      },
+    },
+    "Business Studies": {
+      "Business Environments": {
+        content: `Business Studies Business Environments\n\nExternal environment analysis\n- Apply PESTLE factors to real business decisions.\n- Distinguish controllable internal factors from external constraints.\n\nMarket dynamics\n- Explain competition, customer behavior, and supplier influence.\n- Evaluate risks and opportunities in changing economic conditions.\n\nApplication method\n- Move beyond definitions: apply each factor to a specific business scenario.\n- Show clear impact on costs, revenue, operations, and strategy.\n\nResponse quality\n- Structure answers with analysis and realistic recommendations.\n- Support points with practical examples and business logic.`,
+        summary: `Business Environments quick view\n- Apply PESTLE and market forces to real cases.\n- Explain impact on operations, profit, and decisions.\n- Give practical, justified recommendations.`,
+      },
+      Strategy: {
+        content: `Business Studies Strategy\n\nStrategic management cycle\n- Set vision, mission, objectives, implementation plan, and evaluation metrics.\n- Align strategy choices with market conditions and resources.\n\nLeadership and management\n- Compare leadership styles and where each is effective.\n- Link leadership behavior to team performance and business outcomes.\n\nPerformance and control\n- Use KPIs and feedback loops to track execution quality.\n- Propose corrective action when targets are missed.\n\nExam writing\n- Evaluate advantages and limitations before concluding with best-fit recommendation.`,
+        summary: `Strategy quick view\n- Follow full strategic cycle from planning to evaluation.\n- Compare leadership styles by context.\n- Conclude with justified best-fit strategy.`,
+      },
+    },
+    "Life Orientation": {
+      "Personal Development": {
+        content: `Life Orientation Personal Development\n\nSelf-management and growth\n- Set measurable goals and track progress consistently.\n- Build routines for discipline, focus, and resilience.\n\nStudy and stress management\n- Use realistic schedules, active recall, and rest cycles.\n- Apply stress-control techniques: planning, exercise, sleep, and reflection.\n\nDecision-making skills\n- Evaluate options, consequences, and values before acting.\n- Reflect on outcomes and adjust behavior for improvement.\n\nPersonal accountability\n- Monitor habits, identify barriers, and implement specific corrective actions.`,
+        summary: `Personal Development quick view\n- Build disciplined routines and measurable goals.\n- Manage stress with planning and healthy habits.\n- Reflect and improve decisions over time.`,
+      },
+      Citizenship: {
+        content: `Life Orientation Citizenship\n\nRights and responsibilities\n- Understand constitutional rights together with civic responsibilities.\n- Practice respectful, lawful, and ethical participation in communities.\n\nDiversity and inclusion\n- Promote dignity, empathy, and anti-discrimination behavior.\n- Resolve conflict with respectful communication and fair process.\n\nActive citizenship\n- Participate in school and community initiatives with accountability.\n- Evaluate social issues and propose constructive solutions.\n\nExam quality\n- Use real examples to support viewpoints and show practical application.`,
+        summary: `Citizenship quick view\n- Balance rights with responsibilities.\n- Promote inclusion and respectful engagement.\n- Use practical examples in responses.`,
+      },
+    },
+  };
+
+  Object.entries(SUBJECTS).forEach(([subject, requiredTopics]) => {
+    if (!Array.isArray(state.notes[subject])) state.notes[subject] = [];
+    const subjectLibrary = fullNotesBySubject[subject] || {};
+
+    requiredTopics.forEach((topic) => {
+      const base = subjectLibrary[topic];
+      if (!base) return;
+
+      const existing = state.notes[subject].find((entry) => entry.topic.toLowerCase() === topic.toLowerCase());
+      if (!existing) {
+        state.notes[subject].push({
+          topic,
+          content: base.content,
+          summary: base.summary,
+          mastered: false,
+          lastReviewed: "",
+          confidence: 2,
+          confidenceHistory: [],
+          srInterval: 1,
+          srEase: 2.5,
+          srDue: todayKey(),
+        });
+        return;
+      }
+
+      if (looksLegacyNoteContent(existing.content)) {
+        existing.content = base.content;
+      }
+      if (!existing.summary || String(existing.summary).trim().length < 80) {
+        existing.summary = base.summary;
+      }
+    });
+  });
 }
 
 function keywordOverlapScore(modelText, userText) {
@@ -1500,6 +1795,7 @@ function ensureNoteCoverage() {
         state.notes[subject].push({
           topic,
           content: `${subject} - ${topic}\n- Core definitions\n- Worked examples\n- Common mistakes\n- Exam-style practice`,
+          summary: `${subject} - ${topic}\n- Core definitions\n- Key exam focus points`,
           mastered: false,
           lastReviewed: "",
           confidence: 2,
@@ -1513,6 +1809,72 @@ function ensureNoteCoverage() {
     });
   });
   return added;
+}
+
+function ensureEnglishReadingResources() {
+  const englishBooks = [
+    { topic: "Drama", title: "Macbeth (Shakespeare)", link: "https://www.gutenberg.org/ebooks/1533" },
+    { topic: "Drama", title: "Hamlet (Shakespeare)", link: "https://www.gutenberg.org/ebooks/1524" },
+    { topic: "Novel", title: "Things Fall Apart (Achebe)", link: "https://en.wikipedia.org/wiki/Things_Fall_Apart" },
+    { topic: "Novel", title: "Animal Farm (Orwell)", link: "https://en.wikipedia.org/wiki/Animal_Farm" },
+    { topic: "Novel", title: "1984 (Orwell)", link: "https://en.wikipedia.org/wiki/Nineteen_Eighty-Four" },
+    { topic: "South African Literature", title: "Cry, the Beloved Country (Paton)", link: "https://en.wikipedia.org/wiki/Cry,_the_Beloved_Country" },
+    { topic: "Drama", title: "My Children! My Africa! (Fugard)", link: "https://en.wikipedia.org/wiki/My_Children!_My_Africa!" },
+    { topic: "Novel", title: "To Kill a Mockingbird (Lee)", link: "https://en.wikipedia.org/wiki/To_Kill_a_Mockingbird" },
+  ];
+
+  englishBooks.forEach((book) => {
+    const exists = state.resources.some(
+      (resource) => resource.subject === "English HL" && resource.type === "Book" && resource.link === book.link
+    );
+    if (!exists) {
+      state.resources.push({
+        type: "Book",
+        subject: "English HL",
+        topic: book.topic,
+        link: `${book.title} - ${book.link}`,
+      });
+    }
+  });
+}
+
+function ensureStudyGuideNotes() {
+  Object.entries(STUDY_GUIDE_LINKS).forEach(([subject, links]) => {
+    if (!Array.isArray(state.notes[subject])) state.notes[subject] = [];
+    const topicName = "Study Guides + Learning Links";
+    const existing = state.notes[subject].find((entry) => entry.topic.toLowerCase() === topicName.toLowerCase());
+    const content = [
+      `${subject} online learning links`,
+      ...links.map((item) => `- ${item.label}: ${item.url}`),
+      "",
+      "How to use these links:",
+      "- Start with one full topic guide and summarize key rules.",
+      "- Solve practice questions immediately after each guide.",
+      "- Use past papers to test retention and timing.",
+    ].join("\n");
+    const summary = `${subject} quick links\n- Curated study guides\n- Practice and revision resources`;
+
+    if (!existing) {
+      state.notes[subject].push({
+        topic: topicName,
+        content,
+        summary,
+        mastered: false,
+        lastReviewed: "",
+        confidence: 2,
+        confidenceHistory: [],
+        srInterval: 1,
+        srEase: 2.5,
+        srDue: todayKey(),
+      });
+      return;
+    }
+
+    if (looksLegacyNoteContent(existing.content) || !existing.content.includes("online learning links")) {
+      existing.content = content;
+      existing.summary = summary;
+    }
+  });
 }
 
 function saveAll() {
@@ -1529,20 +1891,31 @@ function saveAll() {
 }
 
 function renderSubjects() {
-  el.subjectList.innerHTML = "";
-  Object.keys(SUBJECTS).forEach((subject) => {
-    const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.textContent = subject;
-    if (subject === activeSubject) btn.classList.add("active");
-    btn.addEventListener("click", () => {
-      activeSubject = subject;
-      renderSubjects();
-      renderNotes();
-    });
-    li.appendChild(btn);
-    el.subjectList.appendChild(li);
-  });
+  const subjects = Object.keys(SUBJECTS);
+  el.subjectDropdown.innerHTML = subjects.map((subject) => `<option>${subject}</option>`).join("");
+  el.subjectDropdown.value = activeSubject;
+  if (el.selectedSubjectLabel) {
+    el.selectedSubjectLabel.textContent = `Current subject dashboard: ${activeSubject}`;
+  }
+}
+
+function renderSubjectStudyLinks() {
+  if (!el.notesWebLinks) return;
+  const links = STUDY_GUIDE_LINKS[activeSubject] || [];
+  if (!links.length) {
+    el.notesWebLinks.innerHTML = "";
+    return;
+  }
+
+  el.notesWebLinks.innerHTML = `
+    <article class='card tight'>
+      <h4>Curated Study Guides (Online)</h4>
+      <p class='small'>I cannot index the whole internet directly from this app, but these are high-value study links you can open instantly.</p>
+      <ul>
+        ${links.map((item) => `<li><a href='${item.url}' target='_blank' rel='noreferrer'>${item.label}</a></li>`).join("")}
+      </ul>
+    </article>
+  `;
 }
 
 function renderNotes() {
@@ -1558,103 +1931,77 @@ function renderNotes() {
     const pct = notes.length ? Math.round((masteredCount / notes.length) * 100) : 0;
     el.coverageText.textContent = `Coverage: ${masteredCount}/${notes.length} mastered (${pct}%) | Required topics available: ${requiredCovered}/${requiredTopics.length}`;
   }
+  renderSubjectStudyLinks();
+
+  const filtered = notes
+    .map((n, idx) => ({ ...n, originalIndex: idx }))
+    .filter((n) => `${n.topic} ${n.content}`.toLowerCase().includes(query));
+
+  if (!filtered.length) {
+    el.noteTopicTabs.innerHTML = "";
+    el.notesContainer.innerHTML = "<p class='warn'>No notes found for this search.</p>";
+    return;
+  }
+
+  if (!activeNoteTopic || !filtered.some((n) => n.topic === activeNoteTopic)) {
+    activeNoteTopic = filtered[0].topic;
+  }
+
+  el.noteViewHint.textContent = `Reading mode: ${noteViewMode === "full" ? "Full Notes" : "Summary View"}`;
+  el.noteViewFullBtn.classList.toggle("active", noteViewMode === "full");
+  el.noteViewSummaryBtn.classList.toggle("active", noteViewMode === "summary");
+
+  el.noteTopicTabs.innerHTML = filtered
+    .map(
+      (entry) =>
+        `<button class='tab ${entry.topic === activeNoteTopic ? "active" : ""}' data-topic='${entry.topic}'>${entry.topic}</button>`
+    )
+    .join("");
+
+  el.noteTopicTabs.querySelectorAll("button[data-topic]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeNoteTopic = btn.dataset.topic;
+      renderNotes();
+    });
+  });
+
+  const entry = filtered.find((n) => n.topic === activeNoteTopic) || filtered[0];
+  if (!entry) return;
+
   el.notesContainer.innerHTML = "";
 
-  notes
-    .map((n, idx) => ({ ...n, originalIndex: idx }))
-    .filter((n) => `${n.topic} ${n.content}`.toLowerCase().includes(query))
-    .forEach((entry) => {
-      const details = document.createElement("details");
-      details.open = query.length > 0;
-      const summary = document.createElement("summary");
-      summary.textContent = entry.topic;
+  const card = document.createElement("article");
+  card.className = "card";
 
-      const meta = document.createElement("p");
-      meta.className = "small";
-      const dueText = entry.srDue || todayKey();
-      const dueGap = overdueDays(dueText);
-      const dueState = dueGap > 0 ? ` | Due ${dueGap} day(s) ago` : dueGap === 0 ? " | Due today" : "";
-      meta.textContent = entry.lastReviewed ? `Last reviewed: ${entry.lastReviewed} | Next due: ${dueText}${dueState}` : `Last reviewed: not yet | Next due: ${dueText}${dueState}`;
+  const meta = document.createElement("p");
+  meta.className = "small";
+  const dueText = entry.srDue || todayKey();
+  const dueGap = overdueDays(dueText);
+  const dueState = dueGap > 0 ? ` | Due ${dueGap} day(s) ago` : dueGap === 0 ? " | Due today" : "";
+  meta.textContent = entry.lastReviewed ? `Last reviewed: ${entry.lastReviewed} | Next due: ${dueText}${dueState}` : `Last reviewed: not yet | Next due: ${dueText}${dueState}`;
 
-      const masteredLabel = document.createElement("label");
-      masteredLabel.className = "small";
-      masteredLabel.innerHTML = `<input type='checkbox'> Mark as mastered`;
-      const masteredInput = masteredLabel.querySelector("input");
-      masteredInput.checked = Boolean(entry.mastered);
-      masteredInput.addEventListener("change", () => {
-        const item = state.notes[activeSubject][entry.originalIndex];
-        item.mastered = masteredInput.checked;
-        reviewTopicWithSpacedRepetition(item, item.mastered ? 4 : 2);
-        saveAll();
-        renderNotes();
-        renderSpacedDueList();
-        renderProgress();
-      });
+  const area = document.createElement("textarea");
+  area.rows = 18;
+  const summaryText = entry.summary || summarizeContent(entry.content);
+  area.value = noteViewMode === "summary" ? summaryText : entry.content;
+  area.readOnly = true;
 
-      const confidenceWrap = document.createElement("label");
-      confidenceWrap.className = "small";
-      confidenceWrap.textContent = `Confidence (0-5): ${clampConfidence(entry.confidence ?? 2)}`;
-      const confidenceInput = document.createElement("input");
-      confidenceInput.type = "range";
-      confidenceInput.min = "0";
-      confidenceInput.max = "5";
-      confidenceInput.step = "1";
-      confidenceInput.value = String(clampConfidence(entry.confidence ?? 2));
-      confidenceInput.addEventListener("input", () => {
-        confidenceWrap.textContent = `Confidence (0-5): ${confidenceInput.value}`;
-      });
-      confidenceInput.addEventListener("change", () => {
-        const item = state.notes[activeSubject][entry.originalIndex];
-        const value = clampConfidence(confidenceInput.value);
-        item.confidence = value;
-        item.confidenceHistory = Array.isArray(item.confidenceHistory) ? item.confidenceHistory : [];
-        item.confidenceHistory.push({ date: todayKey(), value });
-        item.confidenceHistory = item.confidenceHistory.slice(-20);
-        reviewTopicWithSpacedRepetition(item, value);
-        saveAll();
-        renderNotes();
-        renderSpacedDueList();
-        renderProgress();
-      });
-      confidenceWrap.appendChild(confidenceInput);
+  const actions = document.createElement("div");
+  actions.className = "inline-form";
 
-      const reviewBtn = document.createElement("button");
-      reviewBtn.className = "ghost";
-      reviewBtn.textContent = "Review Done (Schedule Next)";
-      reviewBtn.addEventListener("click", () => {
-        const item = state.notes[activeSubject][entry.originalIndex];
-        const score = clampConfidence(item.confidence ?? 2);
-        reviewTopicWithSpacedRepetition(item, score);
-        item.mastered = score >= 4 ? true : item.mastered;
-        saveAll();
-        renderNotes();
-        renderSpacedDueList();
-        renderProgress();
-      });
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "ghost";
+  copyBtn.textContent = "Copy";
+  copyBtn.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(area.value);
+    copyBtn.textContent = "Copied";
+    setTimeout(() => (copyBtn.textContent = "Copy"), 1000);
+  });
+  actions.append(copyBtn);
 
-      const area = document.createElement("textarea");
-      area.rows = 5;
-      area.value = entry.content;
-      area.addEventListener("change", () => {
-        const item = state.notes[activeSubject][entry.originalIndex];
-        item.content = area.value;
-        item.lastReviewed = todayKey();
-        saveAll();
-        renderNotes();
-      });
-
-      const copyBtn = document.createElement("button");
-      copyBtn.className = "ghost";
-      copyBtn.textContent = "Copy";
-      copyBtn.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(area.value);
-        copyBtn.textContent = "Copied";
-        setTimeout(() => (copyBtn.textContent = "Copy"), 1000);
-      });
-
-      details.append(summary, meta, masteredLabel, confidenceWrap, area, reviewBtn, copyBtn);
-      el.notesContainer.append(details);
-    });
+  card.append(meta, area, actions);
+  el.notesContainer.append(card);
+  renderEnglishTasks(entry.topic);
 }
 
 function populateQuizSelects() {
@@ -2971,6 +3318,8 @@ function importNotes(file) {
       const parsed = JSON.parse(String(reader.result || "{}"));
       state.notes = mergeNoteSets(cloneNotePack(), parsed);
       ensureNoteCoverage();
+      ensureComprehensiveSubjectNotes();
+      ensureStudyGuideNotes();
       saveAll();
       renderNotes();
       renderProgress();
@@ -2989,6 +3338,8 @@ function resetToFullNotePack() {
   if (!keepCustom) return;
   state.notes = mergeNoteSets(cloneNotePack(), state.notes);
   ensureNoteCoverage();
+  ensureComprehensiveSubjectNotes();
+  ensureStudyGuideNotes();
   saveAll();
   renderNotes();
   renderSpacedDueList();
@@ -3004,48 +3355,61 @@ function logStudyTime() {
   renderProgress();
 }
 
+function setActivePanel(panelId) {
+  el.tabs.forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.tab === panelId);
+  });
+  el.panels.forEach((panel) => {
+    panel.classList.toggle("active", panel.id === panelId);
+  });
+  if (el.sectionDropdown) {
+    el.sectionDropdown.value = panelId;
+  }
+}
+
 function wireTabs() {
   el.tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
-      el.tabs.forEach((t) => t.classList.remove("active"));
-      el.panels.forEach((p) => p.classList.remove("active"));
-      tab.classList.add("active");
-      document.querySelector(`#${tab.dataset.tab}`).classList.add("active");
+      setActivePanel(tab.dataset.tab);
     });
   });
 }
 
 function wireEvents() {
-  el.noteSearch.addEventListener("input", renderNotes);
-  el.addTopicBtn.addEventListener("click", () => {
-    const name = el.newTopicName.value.trim();
-    if (!name) return;
-    state.notes[activeSubject].push({
-      topic: name,
-      content: "Your notes here...",
-      mastered: false,
-      lastReviewed: "",
-      confidence: 2,
-      confidenceHistory: [],
-      srInterval: 1,
-      srEase: 2.5,
-      srDue: todayKey(),
-    });
-    el.newTopicName.value = "";
-    saveAll();
-    renderNotes();
-    renderSpacedDueList();
-    renderProgress();
+  el.backToHomeBtn.addEventListener("click", () => {
+    window.location.href = "index.html";
   });
 
-  el.exportNotesBtn.addEventListener("click", exportNotes);
-  el.importNotesBtn.addEventListener("click", () => el.importNotesFile.click());
-  el.importNotesFile.addEventListener("change", (event) => {
-    const file = event.target.files?.[0];
-    if (file) importNotes(file);
-    el.importNotesFile.value = "";
+  el.noteSearch.addEventListener("input", renderNotes);
+  el.noteViewFullBtn.addEventListener("click", () => {
+    noteViewMode = "full";
+    renderNotes();
   });
-  el.resetNotesBtn.addEventListener("click", resetToFullNotePack);
+  el.noteViewSummaryBtn.addEventListener("click", () => {
+    noteViewMode = "summary";
+    renderNotes();
+  });
+  el.generateEnglishTasksBtn.addEventListener("click", () => {
+    englishTaskCards = buildEnglishTaskCards(activeNoteTopic || "Paper 1");
+    renderEnglishTasks(activeNoteTopic || "Paper 1");
+  });
+  el.subjectDropdown.addEventListener("change", () => {
+    activeSubject = el.subjectDropdown.value;
+    activeNoteTopic = "";
+    englishTaskCards = [];
+    const query = `?subject=${encodeURIComponent(activeSubject)}`;
+    window.history.replaceState({}, "", `${window.location.pathname}${query}`);
+    renderSubjects();
+    renderNotes();
+    el.quizSubject.value = activeSubject;
+    refreshTopicAndYear();
+  });
+
+  if (el.sectionDropdown) {
+    el.sectionDropdown.addEventListener("change", () => {
+      setActivePanel(el.sectionDropdown.value);
+    });
+  }
 
   el.quizMode.addEventListener("change", () => {
     const isTopic = el.quizMode.value === "topic";
@@ -3097,10 +3461,14 @@ function init() {
   ensureDailyTargetDefaults();
   ensureTodayProgress();
   ensureNoteCoverage();
+  ensureComprehensiveSubjectNotes();
+  ensureEnglishReadingResources();
+  ensureStudyGuideNotes();
   evaluateDayEndRepercussions();
   wireTabs();
   wireEvents();
   renderSubjects();
+  setActivePanel("notes");
   populateQuizSelects();
   updateExamPackAvailability();
   renderNotes();
